@@ -247,6 +247,46 @@ video {
   transform: translateY(-2px);
 }
 
+/* Poster navigation */
+.poster-nav-button {
+  position: fixed;
+  top: 50%;
+  z-index: 6;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  background: rgba(20,20,29,.65);
+  color: #fff;
+  font-size: 34px;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background .2s, border-color .2s, opacity .4s;
+}
+
+.poster-nav-button:hover {
+  background: rgba(124,58,237,.75);
+  border-color: rgba(255,255,255,.5);
+}
+
+.poster-nav-button.previous {
+  left: 3vw;
+}
+
+.poster-nav-button.next {
+  right: 3vw;
+}
+
+.poster-nav-button.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Hide animation */
 .controls.hidden {
   opacity: 0;
@@ -305,6 +345,12 @@ video {
 
   .grade-btn span {
     font-size: 8px;
+  }
+
+  .poster-nav-button {
+    width: 46px;
+    height: 46px;
+    font-size: 28px;
   }
 
   .grade-info {
@@ -372,6 +418,11 @@ video {
     Created by Ares
   </div>
 </div>
+
+<button class="poster-nav-button previous" type="button"
+  aria-label="Previous poster" onclick="playPreviousVideo()">‹</button>
+<button class="poster-nav-button next" type="button"
+  aria-label="Next poster" onclick="playNextVideo()">›</button>
 
 <!-- Grade selection -->
 <div class="controls" id="controls">
@@ -506,6 +557,17 @@ function playNextVideo() {
   currentIndex = (currentIndex + 1) % activeList.length;
 }
 
+/* Play the poster before the current one */
+function playPreviousVideo() {
+
+  const activeList = playlists[currentGrade];
+
+  if (!activeList || activeList.length === 0) return;
+
+  currentIndex = (currentIndex - 2 + activeList.length) % activeList.length;
+  playNextVideo();
+}
+
 /* Switch grade */
 function switchPlaylist(gradeKey, clickedButton) {
 
@@ -553,6 +615,10 @@ document.addEventListener("keydown", e => {
     playNextVideo();
   }
 
+  if (e.key === "ArrowLeft") {
+    playPreviousVideo();
+  }
+
   if (e.key === " ") {
 
     e.preventDefault();
@@ -567,6 +633,41 @@ document.addEventListener("keydown", e => {
 
   showControls();
 
+});
+
+/* Touchscreen swipe controls */
+let touchStartPosition;
+
+document.addEventListener("pointerdown", e => {
+
+  if (e.pointerType !== "touch" || e.target.closest("#controls")) return;
+
+  touchStartPosition = { x: e.clientX, y: e.clientY };
+
+});
+
+document.addEventListener("pointerup", e => {
+
+  if (e.pointerType !== "touch" || !touchStartPosition) return;
+
+  const deltaX = e.clientX - touchStartPosition.x;
+  const deltaY = e.clientY - touchStartPosition.y;
+  touchStartPosition = null;
+
+  if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+  if (deltaX < 0) {
+    playNextVideo();
+  } else {
+    playPreviousVideo();
+  }
+
+  showControls();
+
+});
+
+document.addEventListener("pointercancel", () => {
+  touchStartPosition = null;
 });
 
 /* Initial setup */
